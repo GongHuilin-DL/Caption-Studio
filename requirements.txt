@@ -1,0 +1,112 @@
+# 影境 Caption Studio · 运行时依赖
+#
+# 主程序刻意做到「零第三方依赖」：
+#   后端  Python 3.9+ 标准库
+#         http.server / urllib.request / json / subprocess / threading /
+#         queue / hashlib / base64 / csv / dataclasses / pathlib / argparse /
+#         mimetypes / shutil / uuid / traceback / time / re
+#   前端  原生 HTML + CSS + JavaScript，无框架、无 npm、无构建、无 CDN
+#
+# 因此本文件不含任何需要安装的包，是正常且刻意的：
+#   pip install -r requirements.txt   -> 不会下载或安装任何东西
+#   python app.py                     -> 直接启动
+#   python app.py --add-mock-model    -> 无需权重即可跑通全流程
+#
+# ---------------------------------------------------------------------------
+# 真实图像反推模型按需加载，不属于主程序依赖。常见组合（供参考，请按显卡
+# 与 CUDA 版本自行选择 torch）：
+#
+#   wd14       : pip install onnxruntime onnx numpy pillow huggingface_hub
+#   florence   : pip install transformers torch pillow accelerate
+#                （官方建议 4.44.2 配合锁定 revision，但不是运行时门槛）
+#   qwen       : pip install transformers torch pillow qwen-vl-utils
+#   qwen3b     : pip install transformers torch pillow qwen-vl-utils accelerate
+#                AWQ 量化权重还需量化内核，按模型卡装 autoawq 或 gptqmodel==7.3.1
+#   joy        : pip install transformers torch pillow accelerate bitsandbytes
+#   joy-nf4    : 同上；社区预量化权重 8GB 显存更友好，processor 自动从原版仓库回退
+#
+# v1.1.2 说明：**不做运行时版本门禁**（撤销 v1.1 的 >=4.49 硬断言），
+# 版本数字只是排错参考；但「不设门禁」不等于「能力凭空存在」：
+#   * transformers 4.48.x 没有注册 qwen2_5_vl 架构；
+#   * Qwen2.5-VL-3B-Instruct-AWQ 的 config.json 写明
+#     transformers_version 4.49.0.dev0，且不带 auto_map / remote code，
+#     所以 AutoModelForCausalLM 回退与 trust_remote_code 都补不齐；
+#   * JoyCaption NF4 需要 bitsandbytes。
+# 旧工程 v5.3.5 之所以能跑通，是因为它的 python="auto" 会**按名字主动找**
+#   envs/qwen25、envs/joy、envs/wd14（见其 backends.py 的 _ENV_NAMES /
+#   _resolve_python），而不是只用主进程解释器。
+# 影境 v1.1.2 起沿用同一查找规则，并兼容 PA_VISION_*_PYTHON：
+#   set CAPTION_MODELS_DIR=F:\旧工程\models       # 让影境找到那套 env
+#   set PA_VISION_QWEN3B_PYTHON=<python.exe>      # 或直接沿用旧变量名
+#   set CAPTION_QWEN3B_PYTHON=<python.exe>        # 只给这一个模型指定
+# 其余五个模型保持现状即可，不需要动主解释器。
+#
+# 运行 `python tools/check_env.py` 可查看每个模型「实际用哪个 python.exe、
+# 为什么、缺什么能力」，并按该解释器给出可直接复制的安装命令；不做 assert。
+# 权重不随本软件分发，请复用本机 HF 缓存或自行 hf download。
+#
+# v1.2 说明：代理与 LLM 后处理同样**零第三方依赖**（标准库 urllib +
+# ProxyHandler）。在「设置 → 代理」里填 HTTP / HTTPS 的 IP 与端口即可，
+# 不需要 pip 装任何包，也不需要设系统环境变量；Clash 默认 127.0.0.1:7890。
+# 本机服务（Ollama / LM Studio / vLLM / Cherry Studio 网关）默认在 noProxy 里。
+# 代理默认关闭，enabled=false 时完全沿用原有网络行为。
+#
+# 新增三家 LLM 服务不需要额外 SDK：
+#   aliyun  : 百炼 OpenAI 兼容端点 https://dashscope.aliyuncs.com/compatible-mode/v1
+#   qwen    : DashScope 原生 text-generation 协议（output.text / output.choices）
+#   cherry  : Cherry Studio 统一网关 http://127.0.0.1:23333/v1，用网关 API 密钥
+#
+# `python tools/audit.py` 是 v1.2 的全模块逻辑巡检（v1.2.3 扩到 18 项，
+# 不加载任何真实模型权重），可随时复查语法、设置、服务分支、DOM/路由契约、
+# 四条测试反馈链路、代理链路与 HF 下载源；`--json` 输出机器可读结果。
+#
+# v1.2.1 说明：HF 下载源同样零第三方依赖。「设置 → 模型下载」会显式把
+#   HF_ENDPOINT / HF_HUB_OFFLINE / HF_HUB_DISABLE_XET / HF_TOKEN / HF_HUB_CACHE
+# 注入模型 worker（不再依赖系统环境变量恰好被继承），并提供补下命令。
+#   * hf download <repo>  **不要加 --local-dir**：worker 只找
+#     HF_HUB_CACHE/models--org--repo/snapshots/<hash>/，平铺目录不在查找路径里。
+#   * `We couldn't connect to ... couldn't find it in the cached files`
+#     是 worker 纯离线加载时「本地缓存缺失」的固定措辞，不是网络故障。
+#   * 缺 JoyCaption processor 时补下：
+#     hf download fancyfeast/llama-joycaption-alpha-two-hf-llava
+#     hf download fancyfeast/llama-joycaption-beta-one-hf-llava
+#   * 部分 JoyCaption 快照缺 tokenizer.model，程序已改用 use_fast=True 读取
+#     tokenizer.json，无需额外装包。
+#
+# v1.2.1 还把厂商 HTTP 错误翻译成可行动中文：402 Insufficient Balance =
+# 阿里云账户余额不足 / 免费额度用完（百炼与通义千问共用同一份额度，
+# 去百炼控制台查余额与免费额度有效期，充值后直接重测，不用重启服务）；
+# 401 / 403 / 429 / 404 / 400 各有对应说明，末尾保留厂商 request id。
+#
+# v1.2.2 说明：JoyCaption 4bit 量化（运行时 NF4 与预量化 NF4 都算）与 SigLIP
+# vision head 的 torch.nn.MultiheadAttention 冲突：out_proj 被换成 Linear4bit
+# （1-D 打包 uint8），F.multi_head_attention_forward 却把它当普通 2-D 权重，
+# 报 `mat1 and mat2 shapes cannot be multiplied (1x1152 and 1x331776)`。
+#   * 这不是 OOM / 权重损坏 / 网络 / transformers 版本问题，不要去调显存或重下。
+#   * 程序在模型加载后自动修复：优先 bnb 解包保留数值，回退时重建该层
+#     （LLaVA 取 hidden_states[-2]，head 输出不参与 caption）。无需改设置。
+#   * 日志看 `[caption-worker] JoyCaption vision head：已修复 …`。
+#   * 该问题在 John6666/...-nf4 上游讨论里由仓库作者本人确认过；旧工程
+#     v5.3.5 没有 joy-nf4 模型，用的是原版 BF16 + 运行时 NF4 量化。
+#   * 可选彻底方案（需约 18GB 原版权重，gated）：
+#     hf download fancyfeast/llama-joycaption-alpha-two-hf-llava
+#     在 config/models.json 增加 adapter=joy / quant=nf4 / repoId=该仓库的
+#     自定义模型，processor 与权重同源。详见 docs/USER_GUIDE.zh-CN.md 2.6。
+#
+# v1.2.3 说明：
+#   * WD14 的 ai.onnx.ml opset 4 兼容改写改为**纯标准库 protobuf 流式改写**
+#     （server/onnx_compat.py），不再要求 worker 装 onnx 包；旧版缺包时会
+#     静默跳过改写，界面却提示「建议升级 onnxruntime 或安装 onnx」，属误导。
+#     不用装任何包、不用重下权重、不用动代理，覆盖重启即可。日志看
+#     `[caption-worker] WD14 opset: 零依赖生成 opset 兼容副本 …`。
+#   * bitsandbytes 要区分「没装」与「装了但导入失败」。Windows 上 triton 3.x
+#     移除 triton.ops，部分 bnb 版本仍会 import 它：JoyCaption 会误报缺 bnb，
+#     Qwen2.5-VL-AWQ 报 Failed to import transformers.integrations.bitsandbytes
+#     （AWQ 本来不需要 bnb，是被 bnb 集成连带拖崩）。重复 pip install 修不好。
+#     查版本："<python>" -m pip show bitsandbytes triton triton-windows
+#     路线 B：给 AWQ 单独用不装 bnb 的 env，设 CAPTION_QWEN3B_PYTHON 并重启；
+#     JoyCaption 必须修 bnb 依赖链或换旧工程完好的 joy env。
+#   * python=auto 现在会按能力探测候选 env（qwen25vl / joy / wd14），
+#     check_env.py 会显示「bnb 可 import 是/否 · triton 有/无」。
+#   * 任务新增 phase / heartbeatAt，长时间推理不会被看门狗误判重跑。
+#   详见 docs/USER_GUIDE.zh-CN.md 2.7 与 CHANGELOG_v1.2.3.md。

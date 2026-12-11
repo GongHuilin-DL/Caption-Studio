@@ -1,0 +1,49 @@
+# ── 本地设置 / 密钥（绝不入库）─────────────────────────────────
+config/settings.json
+!config/settings.example.json
+*.local.json
+.env
+.env.*
+*.key
+*.pem
+
+# 自定义模型注册表（可能含本机解释器路径，默认不入库）
+config/models.json
+
+# ── 运行时数据：任务状态 / 原图 / 历史（不入库）─────────────────
+data/
+uploads/
+records/
+_wd14_compat/
+models/
+*.safetensors
+*.onnx
+*.bin
+*.gguf
+
+# ── Python ──────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+
+# ── 前端（本工程无需 npm，仅防误提交）────────────────────────
+node_modules/
+dist/
+npm-debug.log*
+
+# ── 编辑器 / 系统 ───────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ── 日志 / 打包产物 ─────────────────────────────────────────
+*.log
+*.zip
+*.tar.gz
+*.7z

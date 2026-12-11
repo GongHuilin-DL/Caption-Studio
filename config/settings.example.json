@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "theme": {
+    "preset": "classic",
+    "mode": "light",
+    "accent": "#3b6cf6",
+    "accent2": "#7a5cf0",
+    "font": 17,
+    "followSystem": false
+  },
+  "translate": {
+    "active": "mymemory",
+    "source": "auto",
+    "target": "zh",
+    "providers": {
+      "mymemory": {
+        "type": "mymemory",
+        "label": "MyMemory",
+        "needKey": false,
+        "url": "https://api.mymemory.translated.net/get",
+        "note": "免注册，匿名每日约 5000 字符"
+      },
+      "libretranslate": {
+        "type": "libretranslate",
+        "label": "LibreTranslate",
+        "needKey": false,
+        "url": "https://libretranslate.com/translate",
+        "note": "免注册 / 可自托管；公共实例可能限流"
+      },
+      "google_free": {
+        "type": "google_free",
+        "label": "Google 免费端点",
+        "needKey": false,
+        "url": "https://translate.googleapis.com/translate_a/single",
+        "note": "非官方公开端点，稳定性不保证"
+      },
+      "deepl_free": {
+        "type": "deepl_free",
+        "label": "DeepL Free",
+        "needKey": true,
+        "url": "https://api-free.deepl.com/v2/translate",
+        "note": "每月 50 万字符免费"
+      },
+      "baidu": {
+        "type": "baidu",
+        "label": "百度翻译",
+        "needKey": true,
+        "url": "https://fanyi-api.baidu.com/api/trans/vip/translate",
+        "note": "标准版免费；需 appid + secret"
+      },
+      "youdao": {
+        "type": "youdao",
+        "label": "有道翻译",
+        "needKey": true,
+        "url": "https://openapi.youdao.com/api",
+        "note": "需应用 ID + 应用密钥"
+      },
+      "custom": {
+        "type": "rest",
+        "label": "自定义 REST",
+        "needKey": false,
+        "url": "",
+        "method": "POST",
+        "bodyTemplate": {
+          "q": "{{text}}",
+          "from": "{{from}}",
+          "to": "{{to}}"
+        },
+        "responsePath": "translatedText",
+        "note": "占位符 {{text}} / {{from}} / {{to}}"
+      }
+    }
+  },
+  "ai": {
+    "active": "ollama",
+    "providers": {
+      "openai": {
+        "type": "openai",
+        "label": "OpenAI",
+        "baseUrl": "https://api.openai.com/v1",
+        "model": "gpt-4o-mini",
+        "needKey": true,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3
+      },
+      "groq": {
+        "type": "openai",
+        "label": "Groq（免费额度）",
+        "baseUrl": "https://api.groq.com/openai/v1",
+        "model": "llama-3.1-8b-instant",
+        "needKey": true,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3
+      },
+      "deepseek": {
+        "type": "openai",
+        "label": "DeepSeek",
+        "baseUrl": "https://api.deepseek.com/v1",
+        "model": "deepseek-chat",
+        "needKey": true,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3
+      },
+      "moonshot": {
+        "type": "openai",
+        "label": "Moonshot",
+        "baseUrl": "https://api.moonshot.cn/v1",
+        "model": "moonshot-v1-8k",
+        "needKey": true,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3
+      },
+      "ollama": {
+        "type": "openai",
+        "label": "Ollama（本地）",
+        "baseUrl": "http://127.0.0.1:11434/v1",
+        "model": "qwen2.5:7b",
+        "needKey": false,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3
+      },
+      "llamacpp": {
+        "type": "openai",
+        "label": "llama.cpp server",
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "model": "local-model",
+        "needKey": false,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3
+      },
+      "lmstudio": {
+        "type": "openai",
+        "label": "LM Studio",
+        "baseUrl": "http://127.0.0.1:1234/v1",
+        "model": "local-model",
+        "needKey": false,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3
+      },
+      "vllm": {
+        "type": "openai",
+        "label": "vLLM",
+        "baseUrl": "http://127.0.0.1:8000/v1",
+        "model": "local-model",
+        "needKey": false,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3
+      },
+      "anthropic": {
+        "type": "anthropic",
+        "label": "Anthropic",
+        "baseUrl": "https://api.anthropic.com/v1",
+        "model": "claude-3-5-haiku-latest",
+        "needKey": true,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3
+      },
+      "custom": {
+        "type": "rest",
+        "label": "自定义 REST",
+        "url": "",
+        "needKey": false,
+        "bodyTemplate": {
+          "prompt": "{{prompt}}"
+        },
+        "responsePath": "text",
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3
+      },
+      "aliyun": {
+        "type": "openai",
+        "label": "阿里云百炼（DashScope）",
+        "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "model": "qwen-plus",
+        "needKey": true,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3,
+        "note": "北京地域 OpenAI 兼容端点；模型可改 qwen-max / qwen-turbo / qwen3.7-plus 等"
+      },
+      "qwen": {
+        "type": "dashscope",
+        "label": "通义千问（DashScope 原生）",
+        "url": "https://dashscope.aliyuncs.com/api/v1/services/aigc/text2text/text-generation",
+        "model": "qwen-plus",
+        "needKey": true,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3,
+        "note": "原生 text-generation 协议；与百炼共用同一把 API Key"
+      },
+      "cherry": {
+        "type": "openai",
+        "label": "Cherry Studio 统一网关",
+        "baseUrl": "http://127.0.0.1:23333/v1",
+        "model": "",
+        "needKey": true,
+        "apiKey": "",
+        "appid": "",
+        "secret": "",
+        "timeoutSec": 90,
+        "temperature": 0.3,
+        "note": "Cherry Studio → 设置 → 统一网关，复制 URL 与网关 API 密钥"
+      }
+    }
+  },
+  "llm": {
+    "defaultStyle": "flux",
+    "autoAppend": true
+  },
+  "engine": {
+    "defaultBatchSize": 4,
+    "loadTimeoutSec": 300,
+    "inferTimeoutSec": 900,
+    "exclusiveWorker": true,
+    "autoStart": true,
+    "saveImages": true
+  },
+  "proxy": {
+    "enabled": false,
+    "httpHost": "127.0.0.1",
+    "httpPort": 7890,
+    "httpsHost": "127.0.0.1",
+    "httpsPort": 7890,
+    "noProxy": "127.0.0.1,localhost,::1",
+    "applyToWorker": true,
+    "note": "Clash 等本地代理；默认关闭。enabled=false 时不改变原有网络行为"
+  },
+  "hf": {
+    "enabled": false,
+    "endpoint": "https://hf-mirror.com",
+    "offline": false,
+    "disableXet": true,
+    "allowOnline": false,
+    "token": "",
+    "hubCache": "",
+    "note": "v1.2.1：HF 下载源显式注入 worker；默认关闭。下仓库不要加 --local-dir"
+  }
+}

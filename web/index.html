@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>影境 Caption Studio · 本地图像反推工作台</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◈</span>
+    <div><h1>影境 <small>Caption Studio</small></h1><small>本地图像反推工作台 · 多模型 / 多队列 / 批量推理</small></div>
+  </div>
+  <div class="top-stats" id="topStats">加载中…</div>
+  <nav class="tabs" id="mainTabs">
+    <button class="active" data-view="submit">✚ 提交任务</button>
+    <button data-view="queues">▤ 队列与任务</button>
+    <button data-view="history">◷ 历史记录</button>
+    <button data-view="models">◇ 模型</button>
+  </nav>
+  <div class="top-actions">
+    <button class="btn" id="btnTheme">🎨 主题设置</button>
+    <button class="btn" id="btnSettings">⚙ 设置</button>
+  </div>
+</header>
+
+<!-- ══ 视图 1：提交任务 ══════════════════════════════════════════ -->
+<main class="view" id="view-submit">
+  <section class="panel panel-config">
+    <div class="panel-head"><h2>① 模型与推理参数</h2></div>
+    <div class="panel-body">
+      <div class="field"><label>反推模型</label><select id="modelSelect"></select>
+        <div class="model-note" id="modelNote"></div></div>
+      <div class="field"><label>目标队列</label><select id="queueSelect"></select></div>
+      <div class="grid2">
+        <div class="field"><label>任务名称</label><input id="taskName" placeholder="留空自动命名"></div>
+        <div class="field"><label>Batch 大小（每次送进模型的图片数）</label>
+          <input id="batchSize" type="number" min="1" max="64" value="4"></div>
+      </div>
+      <details class="acc" open><summary>模型参数 <span class="sub" id="paramCount"></span></summary>
+        <div id="paramForm" class="form-grid"></div></details>
+      <details class="acc" open><summary>解码策略与参数 <span class="sub" id="decodeSummary"></span></summary>
+        <div id="decoderForm" class="form-grid"></div></details>
+    </div>
+  </section>
+
+  <section class="panel panel-images">
+    <div class="panel-head"><h2>② 图片（单张或多张批量）</h2>
+      <span class="badge" id="imgCount">0 张</span></div>
+    <div class="panel-body">
+      <div class="btn-row">
+        <label class="btn btn-primary file-btn">＋ 选择图片（可多选）
+          <input type="file" id="fileInput" accept="image/*" multiple hidden></label>
+        <button class="btn" id="btnClearImgs">清空</button>
+      </div>
+      <div class="path-row">
+        <input id="folderPath" type="text" placeholder="或粘贴本地图片文件夹绝对路径，例：H:\pics">
+        <label class="chk"><input type="checkbox" id="scanRecursive" checked> 递归</label>
+        <button class="btn btn-sm" id="btnScan">扫描目录</button>
+      </div>
+      <div class="hint">大量图片建议用「扫描目录」：后端直接读取本地路径，不上传文件，速度更快。</div>
+      <div class="thumbs" id="thumbs"><div class="empty">尚未添加图片</div></div>
+      <div class="submit-bar">
+        <button class="btn btn-go" id="btnSubmit">提交到队列 ▶</button>
+        <span class="hint" id="submitHint"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ══ 视图 2：队列与任务 ════════════════════════════════════════ -->
+<main class="view" id="view-queues" hidden>
+  <div class="wide">
+    <div class="view-head">
+      <h2>队列与任务</h2>
+      <div class="btn-row">
+        <button class="btn btn-sm" id="btnAddQueue">＋ 新建队列</button>
+        <button class="btn btn-sm ghost" id="btnClearCompleted">清空已结束任务</button>
+        <button class="btn btn-sm ghost" id="btnRefresh">刷新</button>
+      </div>
+    </div>
+    <div class="queue-list" id="queueList"></div>
+    <h3 class="section-title">任务列表</h3>
+    <div class="task-list" id="taskList"></div>
+    <div class="panel" id="taskDetail" hidden>
+      <div class="panel-head"><h2 id="taskDetailTitle">任务明细</h2>
+        <button class="mini" id="btnCloseDetail">✕</button></div>
+      <div class="panel-body" id="taskDetailBody"></div>
+    </div>
+  </div>
+</main>
+
+<!-- ══ 视图 3：历史 ══════════════════════════════════════════════ -->
+<main class="view" id="view-history" hidden>
+  <div class="wide">
+    <div class="view-head"><h2>历史记录（已持久化）</h2>
+      <button class="btn btn-sm ghost" id="btnRefreshHistory">刷新</button></div>
+    <div class="filter-bar" id="historyFilters">
+      <select id="hSort"></select>
+      <button class="btn btn-sm" id="hDesc">降序 ↓</button>
+      <select id="hModel"><option value="">全部模型</option></select>
+      <select id="hQueue"><option value="">全部队列</option></select>
+      <select id="hStatus"><option value="">全部状态</option>
+        <option value="completed">成功</option><option value="failed">失败</option></select>
+      <input id="hKeyword" type="search" placeholder="搜索文本 / 图片名 / 任务名">
+      <button class="btn btn-sm" id="btnApplyFilter">筛选</button>
+    </div>
+    <div class="hint" id="historySummary" style="margin:2px 0 8px">正在载入历史记录…</div>
+    <div class="history-layout">
+      <div class="history-list" id="historyList"></div>
+      <section class="panel detail-panel">
+        <div class="panel-head"><h2>成果详情与后处理</h2></div>
+        <div class="panel-body" id="detailBody">
+          <div class="empty">点选左侧任一条记录，查看原图、生成文本、完整参数快照，并做翻译 / AI 处理。</div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- ══ 视图 4：模型 ══════════════════════════════════════════════ -->
+<main class="view" id="view-models" hidden>
+  <div class="wide">
+    <div class="view-head"><h2>模型注册表（内置 6 个 + 自定义）</h2>
+      <button class="btn btn-sm" id="btnToggleAddModel">＋ 新增模型</button></div>
+    <div class="hint" id="modelsHint"></div>
+    <section class="panel" id="addModelPanel" hidden>
+      <div class="panel-head"><h2>新增自定义模型</h2></div>
+      <div class="panel-body">
+        <div class="grid2">
+          <div class="field"><label>模型 id（唯一，英文）</label><input id="nmId" placeholder="my-captioner"></div>
+          <div class="field"><label>显示名</label><input id="nmLabel" placeholder="我的图像反推模型"></div>
+          <div class="field"><label>Adapter（推理实现）</label><select id="nmAdapter"></select></div>
+          <div class="field"><label>repoId / 权重仓库</label><input id="nmRepo" placeholder="org/model-id"></div>
+          <div class="field wide"><label>Python 解释器（auto 或绝对路径，可指向独立 conda env）</label>
+            <input id="nmPython" value="auto"></div>
+          <div class="field wide"><label>REST 服务地址（仅 adapter=rest 需要）</label>
+            <input id="nmUrl" placeholder="http://127.0.0.1:9000/caption"></div>
+          <div class="field"><label>HF revision（可选）</label><input id="nmRevision"></div>
+          <div class="field"><label>备注</label><input id="nmNote"></div>
+        </div>
+        <div class="field"><label>自定义参数 schema（JSON 数组，可留空；格式见 README）</label>
+          <textarea id="nmSchema" rows="4" placeholder='[{"key":"maxNewTokens","type":"int","label":"最大 token","default":384,"min":16,"max":2048}]'></textarea></div>
+        <div class="btn-row"><button class="btn btn-primary" id="btnAddModel">保存模型</button>
+          <span class="hint" id="addModelHint"></span></div>
+      </div>
+    </section>
+    <div class="model-cards" id="modelCards"></div>
+  </div>
+</main>
+
+<!-- ══ 主题设置弹窗 ══════════════════════════════════════════════ -->
+<div class="modal-mask" id="themeMask" hidden>
+  <div class="theme-dialog" role="dialog" aria-modal="true">
+    <h2>主题设置</h2>
+    <div class="field"><label>内置主题预设</label>
+      <div class="theme-grid" id="themePresets"></div></div>
+    <div class="grid2">
+      <div class="field"><label>明暗模式</label><select id="themeMode">
+        <option value="light">浅色</option><option value="dark">深色</option>
+        <option value="system">跟随系统（Windows 深浅色）</option></select></div>
+      <div class="field"><label>基准字号 <b class="accent-text" id="themeFontVal">17px</b></label>
+        <input type="range" id="themeFont" min="13" max="24" step="1" value="17"></div>
+      <div class="field"><label>主色</label><input type="color" id="themeAccent" value="#3b6cf6"></div>
+      <div class="field"><label>辅助色（Logo 渐变）</label>
+        <input type="color" id="themeAccent2" value="#7a5cf0"></div>
+    </div>
+    <div class="hint">调整即时预览；主题保存在 config/settings.json，程序启动时自动载入。</div>
+    <div class="theme-actions">
+      <button class="btn" id="themeCancel">取消</button>
+      <button class="btn btn-primary" id="themeApply">保存并应用</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 设置弹窗 ══════════════════════════════════════════════════ -->
+<div class="modal-mask" id="settingsMask" hidden>
+  <div class="modal">
+    <div class="modal-head"><h2>设置</h2><button class="mini" id="btnCloseSettings">✕ 关闭</button></div>
+    <div class="tabs sub-tabs" id="settingsTabs">
+      <button class="active" data-tab="tabTrans">翻译服务</button>
+      <button data-tab="tabAi">AI 服务</button>
+      <button data-tab="tabEngine">引擎与队列</button>
+      <button data-tab="tabProxy">代理</button>
+      <button data-tab="tabHf">模型下载</button>
+    </div>
+    <div class="tab-body" id="tabTrans">
+      <div class="grid2">
+        <div class="field"><label>翻译厂商</label><select id="trProvider"></select></div>
+        <div class="field"><label>服务地址</label><input id="trUrl"></div>
+        <div class="field"><label>API Key / 密钥</label><input id="trKey" type="password" autocomplete="off"></div>
+        <div class="field"><label>appid（百度 / 有道）</label><input id="trAppid"></div>
+        <div class="field"><label>默认源语言</label><input id="trSource" value="auto"></div>
+        <div class="field"><label>默认目标语言</label><input id="trTarget" value="zh"></div>
+      </div>
+      <div class="btn-row"><button class="btn btn-sm" id="btnTestTr">测试翻译</button>
+        <button class="btn btn-primary btn-sm" id="btnSaveTr">保存翻译设置</button>
+        <span class="hint" id="trNote"></span></div>
+    </div>
+    <div class="tab-body" id="tabAi" hidden>
+      <div class="grid2">
+        <div class="field"><label>LLM 服务</label><select id="aiProvider"></select></div>
+        <div class="field"><label>模型名</label><input id="aiModel"></div>
+        <div class="field wide"><label>Base URL / URL</label><input id="aiBaseUrl"></div>
+        <div class="field wide"><label>API Key（本地保存，界面掩码显示）</label>
+          <input id="aiKey" type="password" autocomplete="off"></div>
+        <div class="field"><label>温度</label><input id="aiTemp" type="number" step="0.1" min="0" max="2"></div>
+        <div class="field"><label>超时（秒）</label><input id="aiTimeout" type="number" min="5"></div>
+      </div>
+      <div class="btn-row"><button class="btn btn-sm" id="btnTestAi">测试连接</button>
+        <button class="btn btn-primary btn-sm" id="btnSaveAi">保存 AI 设置</button></div>
+      <div class="hint" id="aiNote"></div>
+      <pre class="cmd-box" id="aiStatus" hidden></pre>
+      <p class="tip">同一套 OpenAI 兼容协议覆盖 OpenAI / Groq / DeepSeek / Moonshot /
+        <b>阿里云百炼（DashScope）</b> / Ollama / llama.cpp / LM Studio / vLLM /
+        <b>Cherry Studio 统一网关</b>；<b>通义千问</b>另提供 DashScope 原生协议。
+        只改 Base URL / URL 与模型名即可。本机服务默认走「代理」页里的
+        「不走代理」，开启 Clash 后仍能连上本地网关。</p>
+    </div>
+    <div class="tab-body" id="tabEngine" hidden>
+      <div class="grid2">
+        <div class="field"><label>默认 batch 大小</label><input id="egBatch" type="number" min="1" max="64"></div>
+        <div class="field"><label>模型加载超时（秒）</label><input id="egLoad" type="number" min="30"></div>
+        <div class="field"><label>推理超时（秒）</label><input id="egInfer" type="number" min="30"></div>
+        <div class="field"><label>默认风格</label><select id="egStyle"></select></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="egAutoStart"> 启动时自动运行队列</label>
+      <div class="btn-row"><button class="btn btn-primary btn-sm" id="btnSaveEngine">保存引擎设置</button></div>
+    </div>
+
+    <div class="tab-body" id="tabProxy" hidden>
+      <label class="chk"><input type="checkbox" id="pxEnabled"> 启用代理（作用于翻译 / AI 后处理与模型下载）</label>
+      <div class="grid2">
+        <div class="field"><label>HTTP 代理 IP / 主机名</label><input id="pxHttpHost" placeholder="127.0.0.1"></div>
+        <div class="field"><label>HTTP 代理端口</label><input id="pxHttpPort" type="number" min="1" max="65535" value="7890"></div>
+        <div class="field"><label>HTTPS 代理 IP / 主机名</label><input id="pxHttpsHost" placeholder="127.0.0.1"></div>
+        <div class="field"><label>HTTPS 代理端口</label><input id="pxHttpsPort" type="number" min="1" max="65535" value="7890"></div>
+        <div class="field wide"><label>不走代理的地址（逗号分隔）</label>
+          <input id="pxNoProxy" placeholder="127.0.0.1,localhost,::1"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="pxApplyWorker" checked>
+        同时注入模型 worker（HF 权重下载 / 自定义 REST 模型）</label>
+      <div class="btn-row">
+        <button class="btn btn-sm" id="btnProxyClash">填入 Clash 默认 127.0.0.1:7890</button>
+        <button class="btn btn-sm" id="btnTestProxy">测试代理</button>
+        <button class="btn btn-primary btn-sm" id="btnSaveProxy">保存代理设置</button>
+      </div>
+      <div class="hint" id="pxStatus"></div>
+      <p class="tip">本机服务（Ollama / LM Studio / Cherry Studio 网关）默认在
+        「不走代理」里，避免开启 Clash 后反而连不上。修改后点「保存代理设置」立即生效，
+        已加载的模型 worker 会自动重建。</p>
+    </div>
+
+    <div class="tab-body" id="tabHf" hidden>
+      <label class="chk"><input type="checkbox" id="hfEnabled"> 启用 HF 下载源设置（显式注入模型 worker，不依赖系统环境变量）</label>
+      <div class="grid2">
+        <div class="field wide"><label>HF_ENDPOINT / 镜像地址</label>
+          <input id="hfEndpoint" placeholder="https://hf-mirror.com"></div>
+        <div class="field wide"><label>HF_HUB_CACHE 缓存目录（可选，留空用默认）</label>
+          <input id="hfHubCache" placeholder="留空 = ~/.cache/huggingface/hub"></div>
+        <div class="field wide"><label>HF_TOKEN（gated 仓库，界面掩码显示）</label>
+          <input id="hfToken" type="password" autocomplete="off"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="hfDisableXet" checked>
+        禁用 Xet（HF_HUB_DISABLE_XET=1，避开 xet-read-token 404）</label>
+      <label class="chk"><input type="checkbox" id="hfAllowOnline">
+        允许 worker 在线补下缺失文件（默认关闭 = 纯离线加载，缓存必须齐）</label>
+      <label class="chk"><input type="checkbox" id="hfOffline">
+        强制离线 HF_HUB_OFFLINE=1（缓存齐了再勾，避免每次联网探测）</label>
+      <div class="btn-row">
+        <button class="btn btn-sm" id="btnHfMirror">填入 HF-Mirror</button>
+        <button class="btn btn-sm" id="btnTestHf">测试下载源</button>
+        <button class="btn btn-primary btn-sm" id="btnSaveHf">保存下载设置</button>
+      </div>
+      <div class="hint" id="hfStatus"></div>
+      <div class="hint" style="margin-top:8px">补下命令（复制到 PowerShell；<b>不要加 --local-dir</b>）</div>
+      <pre class="cmd-box" id="hfCommands"></pre>
+      <p class="tip">worker 默认<b>纯离线加载</b>：缓存缺失时 transformers 会写成
+        「We couldn't connect to ... couldn't find it in the cached files」，看起来像网络故障，
+        其实是本地没有文件。要么按上面的命令把仓库下到 HF 缓存，要么勾选
+        「允许 worker 在线补下」并配好代理与镜像。下载源 + 代理都保存后，
+        已加载的模型 worker 会自动重建。</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="/core.js"></script>
+<script src="/theme.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
